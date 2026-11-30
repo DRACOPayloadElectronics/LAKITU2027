@@ -47,15 +47,18 @@ class ObjectDetector():
 
             self.lowerThreshold = np.array([hue_lower, sat_lower, val_lower])
             self.upperThreshold = np.array([hue_upper, sat_upper, val_upper])
+            print(self.lowerThreshold)
+            print(self.upperThreshold)
             
             frame = self.picam2.capture_array()
             
             original_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2RGBA)
             frameHSV = cv2.cvtColor(original_frame, cv2.COLOR_BGR2HSV)
             maskedFrame = cv2.inRange(frameHSV, self.lowerThreshold, self.upperThreshold)
+            colored_frame = cv2.bitwise_and(original_frame, original_frame, mask=maskedFrame)
             
             # cv2.imshow("PI CAMERA FEED OG", frame)
-            cv2.imshow("Pi Camera Feed", maskedFrame)
+            cv2.imshow("Pi Camera Feed", colored_frame)
             
         cv2.createTrackbar("hue_lower", "HSV Calibration Sliders" , 0, 179, updateThreshold)
         cv2.createTrackbar("sat_lower", "HSV Calibration Sliders" , 0, 255, updateThreshold)

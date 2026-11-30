@@ -1,0 +1,263 @@
+from enum import CONTINUOUS
+
+import serial
+import time
+import os
+
+# ==================================
+# CONFIGURATION
+# ==================================
+# Raspberry Pi GPIO UART
+PORT = "/dev/ttyAMA0"
+BAUD_RATE = 115200
+# Seconds
+DURATION = 10
+
+STOP = bytes.fromhex("55 00 02 00 00 57")
+SINGLE = bytes.fromhex("55 01 02 20 00 76")
+CONTINUOUS = bytes.fromhex("55 02 02 20 00 75")
+SELF_CHECK = bytes.fromhex("55 03 02 00 00 54")
+HIGH_VOLTAGE_REF = bytes.fromhex("55 07 02 05 AA FF")
+QUERY_VER = bytes.fromhex("55 CB 02 00 00 9C")
+
+
+def read(ser):
+    while True:
+        header = ser.read(1)
+
+        if not header:
+            return None
+
+        if header == b'\x55':
+            break
+
+    fields = ser.read(2)
+
+    if len(fields) != 2:
+        return None
+
+    cmd, length = fields
+
+    if length > 16:
+        return None
+
+    payload = ser.read(length +1)
+
+    if len(payload) != length+1:
+        return None
+
+    frame = b'\x55' + fields + payload
+    
+    print("Declared Payload Lenght: " , length)
+    print("Received payload + checksum: ", len(payload))
+    print("total frame len", len(frame))
+    print("Expected: " , length+4)
+    print("raw frame ", frame.hex(" ").upper)
+    checksum = 0
+
+    for byte in frame[:-1]:
+        checksum ^= byte
+
+    if checksum != frame[-1]:
+        print("Checksum error")
+        return None
+
+    return frame
+
+def decodeDistance(frame):
+    cmd = frame[1]
+    length = frame[2]
+    data = frame[3:-1]
+
+    if cmd != b'\01' or cmd != b'\02':
+        print("Invalid command for distance measurement")
+        return None
+
+    if len(data) != int.from_bytes(length, byteorder='big'):
+        print("Invalid length for distance measurement")
+        return None
+
+    distance = int.from_bytes(data[1:4])/10
+
+    return distance
+
+def executeFunct(INPUT, ser):
+    if INPUT == "END":
+        ser.write(STOP)
+        ser.flush()
+        print("Ending Program.....")
+        return False
+
+    elif INPUT == "STOP":
+        ser.write(STOP)
+        ser.flush()
+        print("Stopped RF")
+
+    elif INPUT == "SINGLE":
+        ser.write(SINGLE)
+        ser.flush()
+
+        value = read(ser)
+
+        if value is None:
+            print("Single Measurement, invalid frame recieved.")
+
+        elif value[1] != 0x01:
+            print("Single Measurement, unsupported command recieved.")
+
+
+        elif value[2] == 7:
+
+            print("Documented single-ranging format")
+
+            decodeDistance(value)
+
+
+        elif value[2] == 10:
+
+            print("Observed 10-byte response format")
+
+            print("RX:", value.hex(" ").upper())
+
+            print("Distance format not yet verified")
+
+
+
+    elif INPUT == "CONTINUOUS":
+
+        try:
+            duration = float(input("Enter duration in seconds: "))
+
+            if not 0 < duration <= 10:
+                print("Duration must be between 0 and 900 seconds.")
+                return
+
+        except ValueError:
+            print("Invalid duration.")
+            return
+
+        ser.reset_input_buffer()
+
+        # Start continuous ranging
+
+        ser.write(CONTINUOUS)
+
+        ser.flush()
+
+        print("Continuous ranging started")
+
+        start_time = time.monotonic()
+
+        try:
+
+            while time.monotonic() - start_time < duration:
+
+                value = read(ser)
+
+                if value is None:
+
+                    continue
+
+
+                elif value[1] != 0x02:
+
+                    print("Unexpected response command")
+
+                    continue
+
+
+                elif value[2] == 7:
+
+                    print("Documented continuous ranging response")
+
+                    decodeDistance(value)
+
+
+                elif value[2] == 10:
+
+                    print("Observed 10-byte response")
+
+                    print("RX:", value.hex(" ").upper())
+
+                    print("Distance format not yet verified")
+
+
+                else:
+
+                    print("Unknown response format")
+
+
+        finally:
+
+            ser.write(STOP)
+
+            ser.flush()
+
+            print("Continuous ranging stopped")
+
+    return True
+
+
+def rangeFinderInFunction():
+
+    if not os.path.exists(PORT):
+        print(f"ERROR: Serial port {PORT} not found.")
+        return
+
+    ser = None
+
+    try:
+        ser = serial.Serial(
+            port=PORT,
+            baudrate=BAUD_RATE,
+            bytesize=8,
+            parity=serial.PARITY_NONE,
+            stopbits=serial.STOPBITS_ONE,
+            timeout=0.5
+        )
+
+        print("Connection established with:", PORT)
+
+        ser.write(STOP)
+        ser.flush()
+
+        time.sleep(0.5)
+        ser.reset_input_buffer()
+
+        # Main menu
+        running = True
+
+        while running:
+
+            INPUT = input(
+                "STOP, SINGLE, CONTINUOUS, END: "
+            ).strip().upper()
+
+            running = executeFunct(INPUT, ser)
+
+    except serial.SerialException as error:
+        print("Serial error:", error)
+
+    except KeyboardInterrupt:
+        print("\nProgram interrupted")
+
+    finally:
+        if ser is not None and ser.is_open:
+            try:
+                ser.write(STOP)
+                ser.flush()
+                print("Rangefinder STOP command sent")
+
+            except serial.SerialException as error:
+                print("Shutdown command failed:", error)
+
+            finally:
+                ser.close()
+                print("UART connection closed")
+
+        print("Program terminated")
+
+
+if __name__ == "__main__":
+    rangeFinderInFunction()
+
