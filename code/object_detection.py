@@ -5,12 +5,12 @@ from picamera2 import Picamera2
 
 class ObjectDetector():
     '''
-    lower: lower hsv threshold \n
-    upper: upper hsv threshold
+    lower: lower threshold \n
+    upper: upper threshold
     '''
     # Thresholds
     lowerThreshold= np.array([0,0,0])
-    upperThreshold = np.array([179,255,255])
+    upperThreshold = np.array([255,255,255])
 
     # Camera Initialization
     picam2 = Picamera2()
@@ -27,45 +27,39 @@ class ObjectDetector():
     def calibrateHSVRange(self):
         
         self.picam2.start()
-        
-    #   Hue (H): 0 to 179 (The standard 0–360 range is halved to fit under 255)
-    #   Saturation (S): 0 to 255 (Represents the intensity or purity of the color)
-    #   Value (V): 0 to 255 (Represents the brightness of the color)
-    #   HSV-THRESHOLDS = [H,S,V] 
 
-        cv2.namedWindow("HSV Calibration Sliders", cv2.WINDOW_NORMAL)
+        cv2.namedWindow("LAB Calibration Sliders", cv2.WINDOW_NORMAL)
 
         def updateThreshold(arg):
 
-            hue_upper = cv2.getTrackbarPos("hue_upper", "HSV Calibration Sliders")
-            sat_upper = cv2.getTrackbarPos("sat_upper", "HSV Calibration Sliders")
-            val_upper = cv2.getTrackbarPos("val_upper", "HSV Calibration Sliders")
+            L_upper = cv2.getTrackbarPos("hue_upper", "LAB Calibration Sliders")
+            A_upper = cv2.getTrackbarPos("sat_upper", "LAB Calibration Sliders")
+            B_upper = cv2.getTrackbarPos("val_upper", "LAB Calibration Sliders")
 
-            hue_lower = cv2.getTrackbarPos("hue_lower", "HSV Calibration Sliders")
-            sat_lower = cv2.getTrackbarPos("sat_lower", "HSV Calibration Sliders")
-            val_lower = cv2.getTrackbarPos("val_lower", "HSV Calibration Sliders")
+            L_lower = cv2.getTrackbarPos("hue_lower", "LAB Calibration Sliders")
+            A_lower = cv2.getTrackbarPos("sat_lower", "LAB Calibration Sliders")
+            B_lower = cv2.getTrackbarPos("val_lower", "LAB Calibration Sliders")
 
-            self.lowerThreshold = np.array([hue_lower, sat_lower, val_lower])
-            self.upperThreshold = np.array([hue_upper, sat_upper, val_upper])
+            self.lowerThreshold = np.array([L_lower, A_lower, B_lower])
+            self.upperThreshold = np.array([L_upper, A_upper, B_upper])
             print(self.lowerThreshold)
             print(self.upperThreshold)
             
             frame = self.picam2.capture_array()
             
-            original_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2RGBA)
-            frameHSV = cv2.cvtColor(original_frame, cv2.COLOR_BGR2HSV)
-            maskedFrame = cv2.inRange(frameHSV, self.lowerThreshold, self.upperThreshold)
-            colored_frame = cv2.bitwise_and(original_frame, original_frame, mask=maskedFrame)
+            frameLAB= cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+            maskedFrame = cv2.inRange(frameLAB, self.lowerThreshold, self.upperThreshold)
+            colored_frame = cv2.bitwise_and(frame, frame, mask=maskedFrame)
             
             # cv2.imshow("PI CAMERA FEED OG", frame)
             cv2.imshow("Pi Camera Feed", colored_frame)
             
-        cv2.createTrackbar("hue_lower", "HSV Calibration Sliders" , 0, 179, updateThreshold)
-        cv2.createTrackbar("sat_lower", "HSV Calibration Sliders" , 0, 255, updateThreshold)
-        cv2.createTrackbar("val_lower", "HSV Calibration Sliders" , 0, 255, updateThreshold)
-        cv2.createTrackbar("hue_upper", "HSV Calibration Sliders" , 0, 179, updateThreshold)
-        cv2.createTrackbar("sat_upper", "HSV Calibration Sliders" , 0, 255, updateThreshold)
-        cv2.createTrackbar("val_upper", "HSV Calibration Sliders" , 0, 255, updateThreshold)
+        cv2.createTrackbar("hue_lower", "LAB Calibration Sliders" , 0, 179, updateThreshold)
+        cv2.createTrackbar("sat_lower", "LAB Calibration Sliders" , 0, 255, updateThreshold)
+        cv2.createTrackbar("val_lower", "LAB Calibration Sliders" , 0, 255, updateThreshold)
+        cv2.createTrackbar("hue_upper", "LAB Calibration Sliders" , 0, 179, updateThreshold)
+        cv2.createTrackbar("sat_upper", "LAB Calibration Sliders" , 0, 255, updateThreshold)
+        cv2.createTrackbar("val_upper", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         
         while True:
             updateThreshold(0)
@@ -76,11 +70,10 @@ class ObjectDetector():
     def processFrame(self, frame):
         # Clean up (specks removal and gap filling) (still pending)
 
-        original_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2RGBA)
-        frameHSV = cv2.cvtColor(original_frame, cv2.COLOR_BGR2HSV)
-        mask = cv2.inRange(frameHSV, self.lowerThreshold, self.upperThreshold)
+        frameLBA = cv2.cvtColor(frame, cv2.COLOR_BGR2LBA)
+        mask = cv2.inRange(frameLBA, self.lowerThreshold, self.upperThreshold)
 
-        # 5. Define contour
+        # Define contour
         contours, hierarchy = cv2.findContours(
             mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
@@ -95,7 +88,7 @@ class ObjectDetector():
         return
 
 def main():
-    objectDetection = ObjectDetector([0,0,0],[179,255,255]) 
+    objectDetection = ObjectDetector([0,0,0],[255,255,255]) 
     objectDetection.calibrateHSVRange()      
 
 main()

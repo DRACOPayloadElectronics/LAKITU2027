@@ -1,2 +1,4 @@
 opencv-python
 picamera2
+icm20948
+gpiozero
