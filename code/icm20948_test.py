@@ -8,11 +8,7 @@ while True:
 	x, y, z = imu.read_magnetometer_data()
 	ax, ay, az, gx, gy, gz = imu.read_accelerometer_gyro_data()
 
-	ax = 9.80665 * ax
-	az = 9.80665 * az
-	ay = 9.80665 * ay
-
-	angle = math.atan2(az, ax)
+	angle = math.atan2(az, ay)
 
 	print(angle)
 	
