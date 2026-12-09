@@ -3,7 +3,7 @@ from icm20948 import ICM20948
 import math
 from servo import Servo
 
-imu = ICM20948(i2c_addr=0x69)
+# imu = ICM20948(i2c_addr=0x69)
 servo = Servo(14)
 
 # while True:
