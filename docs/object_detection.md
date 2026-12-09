@@ -1,37 +1,56 @@
 # Object Detection
-This document contains the approaches being considered for object detection
+This document contains the approach to detect the 
+
+## Components used for object detection
+- Camera
+- Raspberry Pi 5
+- Servo-motors for pan and tilt
 
 ## Object Description
-The target will be a 40'x40' pink canvas tarp. The intended target elevation is approximately 80' above ground.
+The target will be a 40' x 40' pink canvas tarp. The intended target elevation is approximately 80' above ground.
 
-    - Approximate RGB: 242, 119, 144
-    - Approximate Hex Color Code: #F27790
-    - Approximate HSV: 348, 50.8, 94.9
+    Approximate RGB: 242, 119, 144
+    Approximate Hex Color Code: #F27790
+    Approximate HSV: 348, 50.8, 94.9
 
-## Approach 1 - HSV color segmentation and contour
+## LAB color segmentation and contour
 
 ## ALGORITHM (general description)
-1. Transform RGB colors into HSV
-2. Define HSV thresholds
+1. Transform BGR into LAB
+2. Define LAB thresholds
 3. Apply masking
 4. Clean up (specks removal and gap filling)
-5. Define contour
-6. Output processed image (this is not the finalized result)
+5. Define contour on areas that meet the color threshold
+6. Extract contoured areas that are quadrilateral
 
-## What is HSV and contour?
-HSV stands for hue (actual color), saturation (how vivid), and value (how bright). It is a better representation for object detection than RGB. 
-
-Contour is basically an outline or delimitation of the area that contains our candidate object.
-
-## HSV Thresholds
-The HSV thresholds define the upper and lower limits of the HSV values that should be allowed in our mask. 
-
-This thresholds should be defined thorugh experimentation. Different lightning and distances should be considered when defining this limits (upper and lower).
+Note: This method assumes that there is going to be only one quadrilateral object with the approximate color on the field.
 
 ## What is masking?
-Masking refers to the step where we turn every pixel that is outside our HSV thresholds to black and turns the rest (pixels inside the threshold) to white.
+Masking refers to the step where we turn every pixel that is outside our HSV thresholds to black and the rest (pixels inside the threshold) to white. The areas created by this white pixels are what will be contoured for geometry matching.
+
+## Why the switch from HSV to LAB?
+
+HSV was selected because [ask Jereniel]...or...because it was the simplest method to identify an object by color. 
+
+The LAB color space provides a separation of the color channels. This separation is not available when using HSV becuase all the color channels are inside the hue channel. The HSV segmenetation method was more subsceptible to errors when lightness was a variable factor. The target we need to identify will be outdoors and we will not be able to predict how lightness is going to affect the color of the object. For this reason the HSV color space has been replaced with LAB. 
+
+Another key factor we identified is that determining the values by hand or by "smart" guesses was resulting in deficient thresholds. To tackle this 
+
+## What is LAB color space?
+
+L* (Lightness) 
+
+a* (Green–Red)
+
+b* (Blue–Yellow)
+
+## How are threhsolds for this color space identified?
+
+At first the thresholds where tried to be selected manually. This resulted in thresholds that were not optimal.
+
+The strategy to select the LAB values tresholds was to do it through a quantitative method. The method chosen was a 2D histogram, to observe the density of a* and b* values. L* values where given a range from (10 up to MAX) because this is the lightness parameter. We wanted to be able to detect the color under any lightness parameter, therefore the analysis did not include this channel.
+
+The analysis can be found at [LAB Density Analysis](../code/LAB_Density_Plot.ipynb)
 
 # References 
     1. https://docs.opencv.org/5.0
-    2. https://medium.com/@VinitKumarGupta/color-detection-in-opencv-a-hands-on-project-to-master-hsv-filtering-5fa9fd928561
-    3. https://www.rapidtables.com/convert/color/rgb-to-hsv.html
