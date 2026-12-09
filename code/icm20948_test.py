@@ -4,7 +4,7 @@ import math
 from servo import Servo
 
 imu = ICM20948(i2c_addr=0x69)
-servo = Servo()
+servo = Servo(14)
 
 # while True:
 # 	x, y, z = imu.read_magnetometer_data()
