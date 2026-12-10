@@ -181,6 +181,7 @@ def executeFunct(INPUT, ser):
 
                     print("Distance format not yet verified")
 
+                    decodeDistance(value)
 
                 else:
 

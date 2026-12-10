@@ -54,10 +54,10 @@ class ObjectDetector():
             # cv2.imshow("PI CAMERA FEED OG", frame)
             cv2.imshow("Pi Camera Feed", colored_frame)
             
-        cv2.createTrackbar("hue_lower", "LAB Calibration Sliders" , 0, 179, updateThreshold)
+        cv2.createTrackbar("hue_lower", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         cv2.createTrackbar("sat_lower", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         cv2.createTrackbar("val_lower", "LAB Calibration Sliders" , 0, 255, updateThreshold)
-        cv2.createTrackbar("hue_upper", "LAB Calibration Sliders" , 0, 179, updateThreshold)
+        cv2.createTrackbar("hue_upper", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         cv2.createTrackbar("sat_upper", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         cv2.createTrackbar("val_upper", "LAB Calibration Sliders" , 0, 255, updateThreshold)
         

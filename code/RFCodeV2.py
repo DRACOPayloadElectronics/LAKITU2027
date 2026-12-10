@@ -65,19 +65,41 @@ def read(ser):
     return frame
 
 def decodeDistance(frame):
+
+    if len(frame) < 4 :
+        print("invalid size")
+        return None
+
+    if frame[0] != 0x55:
+        print("invalid header")
+        return None
+        
     cmd = frame[1]
     length = frame[2]
     data = frame[3:-1]
 
-    if cmd != b'\01' or cmd != b'\02':
+    if cmd not in (0x01, 0x02):
         print("Invalid command for distance measurement")
         return None
 
-    if len(data) != int.from_bytes(length, byteorder='big'):
+    if len(data) !=length or length != 10:
         print("Invalid length for distance measurement")
         return None
 
-    distance = int.from_bytes(data[1:4]) / 10
+    checksum = 0
+
+    for byte in frame[:-1]:
+        checksum ^= byte
+
+    if checksum != frame[-1]:
+        print("Invalid Checksum")
+        return None
+
+
+        
+    distance = int.from_bytes(data[1:4], byteorder='big') / 10
+
+    print(distance)
 
     return distance
 
@@ -121,6 +143,7 @@ def executeFunct(INPUT, ser):
 
             print("Distance format not yet verified")
 
+            decodeDistance(value)
 
 
     elif INPUT == "CONTINUOUS":
