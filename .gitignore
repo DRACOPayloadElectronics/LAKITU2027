@@ -1,6 +1,6 @@
 # Created by venv; see https://docs.python.org/3/library/venv.html
-*
 .venv
-__pychache__
+__pycache__
 .ipynb_checkpoints
 .lgd-nfy0
+.ipynb_checkpoints

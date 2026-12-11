@@ -48,11 +48,11 @@ def read(ser):
 
     frame = b'\x55' + fields + payload
     
-    print("Declared Payload Lenght: " , length)
-    print("Received payload + checksum: ", len(payload))
-    print("total frame len", len(frame))
-    print("Expected: " , length + 4)
-    print("raw frame ", frame.hex(" ").upper)
+   # print("Declared Payload Lenght: " , length)
+   # print("Received payload + checksum: ", len(payload))
+   # print("total frame len", len(frame))
+   # print("Expected: " , length + 4)
+   # print("raw frame ", frame.hex(" ").upper())
 
     checksum = 0
     for byte in frame[:-1]:
@@ -66,7 +66,7 @@ def read(ser):
 
 def decodeDistance(frame):
 
-    if len(frame) < 4 :
+    if len(frame) < 14 :
         print("invalid size")
         return None
 
@@ -82,24 +82,48 @@ def decodeDistance(frame):
         print("Invalid command for distance measurement")
         return None
 
-    if len(data) !=length or length != 10:
-        print("Invalid length for distance measurement")
+    if len(data) != length:
+        print("Invalid length for distance measurment")
         return None
 
-    checksum = 0
-
-    for byte in frame[:-1]:
-        checksum ^= byte
-
-    if checksum != frame[-1]:
-        print("Invalid Checksum")
+    if length not in (7,10):
+        print("Unsupported response format")
         return None
 
+    distanceBytes = data[5:8]
+
+    rawDist = int.from_bytes(distanceBytes, byteorder='big')
 
         
-    distance = int.from_bytes(data[1:4], byteorder='big') / 10
+    distance = rawDist / 10
 
-    print(distance)
+    candidate1 = int.from_bytes(data[1:4], "big")/10
+    distFeet = candidate1*3.24
+   # candidate2 = int.from_bytes(data[4:7], "big")/10
+
+   # print("Full payload: ", data.hex(" ").upper())
+
+    print("Candidate 1: ", data[1:4].hex(" ").upper())
+
+    print("Candidate 1:", candidate1, "m")
+
+    print("Candidate 1: ", f"{distFeet:0.1f}" , "feet")
+
+    curr_time = time.ctime() 
+
+    print("Time: ", curr_time)
+
+    #print("Candidate 2: ", data[4:7].hex(" ").upper())
+
+   # print("Candidate 2:", candidate2)
+    
+    
+
+   # print("Dist Bytes: ", distanceBytes.hex(" ").upper())
+    #print("Raw Dist: ", rawDist)
+    #print("Dist: ", distance)
+
+    
 
     return distance
 
@@ -137,14 +161,30 @@ def executeFunct(INPUT, ser):
 
         elif value[2] == 10:
 
-            print("Observed 10-byte response format")
+           # print("Observed 10-byte response format")
 
-            print("RX:", value.hex(" ").upper())
+            #print("RX:", value.hex(" ").upper())
 
-            print("Distance format not yet verified")
+           # print("Distance format not yet verified")
 
             decodeDistance(value)
+    elif INPUT == "SELF_CHECK":
 
+        ser.reset_input_buffer()
+
+        ser.write(SELF_CHECK)
+        ser.flush()
+
+        value = read(ser)
+
+        if value is None:
+            print("Invalid")
+
+        elif value[1] != 0x03:
+            print("Unexpected")
+
+        else:
+            data = value[3:-1]
 
     elif INPUT == "CONTINUOUS":
 
@@ -153,11 +193,11 @@ def executeFunct(INPUT, ser):
 
             if not 0 < duration <= 10:
                 print("Duration must be between 0 and 900 seconds.")
-                return
+                return True
 
         except ValueError:
             print("Invalid duration.")
-            return
+            return True
 
         ser.reset_input_buffer()
 
@@ -198,11 +238,13 @@ def executeFunct(INPUT, ser):
 
                 elif value[2] == 10:
 
-                    print("Observed 10-byte response")
+                  #  print("Observed 10-byte response")
 
-                    print("RX:", value.hex(" ").upper())
+                  #  print("RX:", value.hex(" ").upper())
 
-                    print("Distance format not yet verified")
+                  #  print("Distance format not yet verified")
+
+                    decodeDistance(value)
 
 
                 else:
@@ -253,7 +295,7 @@ def rangeFinderInFunction():
         while running:
 
             INPUT = input(
-                "STOP, SINGLE, CONTINUOUS, END: "
+                "STOP, SINGLE, CONTINUOUS, END, SELF_CHECK: "
             ).strip().upper()
 
             running = executeFunct(INPUT, ser)
