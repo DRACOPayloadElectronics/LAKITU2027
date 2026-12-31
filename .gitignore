@@ -1,6 +1,10 @@
 # Created by venv; see https://docs.python.org/3/library/venv.html
 .venv
 __pycache__
+<<<<<<< HEAD
 .ipynb_checkpoints
 .lgd-nfy0
 .ipynb_checkpoints
+=======
+./code/ipynb_checkpoints/*
+>>>>>>> 0234c24 (object detection and 2d histogram)

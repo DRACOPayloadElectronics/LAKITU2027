@@ -1,6 +1,7 @@
 # HSV Color Segmentation and Contour
 import cv2
 import numpy as np
+import os
 from picamera2 import Picamera2
 
 class ObjectDetector():
@@ -9,7 +10,7 @@ class ObjectDetector():
     upper: upper threshold
     '''
     # Thresholds
-    lowerThreshold= np.array([0,0,0])
+    lowerThreshold = np.array([0,0,0])
     upperThreshold = np.array([255,255,255])
 
     # Camera Initialization
@@ -67,28 +68,46 @@ class ObjectDetector():
                 cv2.destroyAllWindows()
                 return
 
-    def processFrame(self, frame):
-        # Clean up (specks removal and gap filling) (still pending)
+    def findSquare(self, frame):
+        """Return (contour, mask). contour is the largest matching square, or None."""
+        frameLAB = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
+        mask = cv2.inRange(frameLAB, self.lowerThreshold, self.upperThreshold)
 
-        frameLBA = cv2.cvtColor(frame, cv2.COLOR_BGR2LBA)
-        mask = cv2.inRange(frameLBA, self.lowerThreshold, self.upperThreshold)
+        # Clean up: open removes specks, close fills small gaps
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
 
-        # Define contour
-        contours, hierarchy = cv2.findContours(
+        contours, _ = cv2.findContours(
             mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
 
-        for contour in contours:
-            approx = cv2.approxPolyDP(contour, 0.1 * cv2.arcLength(contour, True), True)
+        for contour in sorted(contours, key=cv2.contourArea, reverse=True):
+            if cv2.contourArea(contour) < 150:
+                break  # sorted by area, so the rest are smaller still
 
-            if len(approx) == 4 and cv2.contourArea(contour) >= 150:
-                processed_frame = cv2.drawContours(mask.copy(), contours, -1, (140, 255, 0), 2)
+            approx = cv2.approxPolyDP(contour, 0.03 * cv2.arcLength(contour, True), True)
 
-        cv2.destroyAllWindows()
-        return
+            if len(approx) == 4 and cv2.isContourConvex(approx):
+                return approx, mask
+
+        return None, mask
+
+    def processFrame(self, frame, outputDir="captures"):
+        """Save the frame and return its path if a square is found, else None."""
+        square, _ = self.findSquare(frame)
+        if square is None:
+            return None
+
+        os.makedirs(outputDir, exist_ok=True)
+        name = "test_1.jpg"
+        path = os.path.join(outputDir, name)
+        if not cv2.imwrite(path, frame):
+            raise IOError(f"Could not save frame to {path}")
+        return path
 
 def main():
-    objectDetection = ObjectDetector([0,0,0],[255,255,255]) 
+    objectDetection = ObjectDetector([100, 135, 100], [255, 166, 136]) 
     objectDetection.calibrateHSVRange()      
 
 main()
